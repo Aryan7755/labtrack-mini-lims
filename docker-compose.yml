@@ -6,6 +6,11 @@ services:
       MYSQL_DATABASE: labtrack
     ports: ["3306:3306"]
     volumes: [dbdata:/var/lib/mysql]
+  flyway:
+    image: flyway/flyway:10
+    command: -url=jdbc:mysql://db:3306/labtrack?allowPublicKeyRetrieval=true -user=root -password=root -connectRetries=30 migrate
+    volumes: ["./src/main/resources/db/migration:/flyway/sql"]
+    depends_on: [db]
   app:
     image: tomcat:10.1-jdk17
     ports: ["8080:8080"]
