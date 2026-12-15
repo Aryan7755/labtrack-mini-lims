@@ -1,0 +1,15 @@
+services:
+  db:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: labtrack
+    ports: ["3306:3306"]
+    volumes: [dbdata:/var/lib/mysql]
+  app:
+    image: tomcat:10.1-jdk17
+    ports: ["8080:8080"]
+    volumes: ["./target/labtrack.war:/usr/local/tomcat/webapps/ROOT.war"]
+    depends_on: [db]
+volumes:
+  dbdata:
