@@ -1,2 +1,1 @@
-<%@ page contentType="text/html;charset=UTF-8" %>
-<h1>LabTrack</h1>
+<% response.sendRedirect(request.getContextPath() + "/app/home"); %>

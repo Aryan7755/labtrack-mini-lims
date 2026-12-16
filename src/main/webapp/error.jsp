@@ -1,3 +1,4 @@
 <%@ page contentType="text/html;charset=UTF-8" isErrorPage="true" %>
-<h2>Something went wrong</h2>
+<h2>Error ${pageContext.errorData.statusCode}</h2>
+<p>Something went wrong or you do not have access.</p>
 <p><a href="${pageContext.request.contextPath}/">Home</a></p>
