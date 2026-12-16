@@ -17,11 +17,13 @@ public class ResultService {
         public String getValueText() { return result == null ? "" : SpecEvaluator.plain(result.getResultValue()); }
     }
     @Value public static class Form { Sample sample; List<Row> rows; }
+    private record Change(TestDefinition test, TestResult before, TestResult after) {}
 
     private final SampleDAO sampleDao;
     private final TestDefinitionDAO testDao;
     private final SpecLimitDAO specDao;
     private final TestResultDAO resultDao;
+    private final AuditService audit = new AuditService();
 
     public ResultService() { this(new SampleDAO(), new TestDefinitionDAO(), new SpecLimitDAO(), new TestResultDAO()); }
     public ResultService(SampleDAO s, TestDefinitionDAO t, SpecLimitDAO sp, TestResultDAO r) {
@@ -49,27 +51,42 @@ public class ResultService {
         });
     }
 
-    /** Validates every entered value first; nothing is saved if any value is bad. */
-    public void save(User u, long sampleId, Map<Long, String> raw) {
+    public void save(User u, long sampleId, Map<Long, String> raw) { save(u, sampleId, raw, null); }
+
+    /** Validates everything first. Unchanged values are skipped. Changing a saved result needs a reason. Each change is audited. */
+    public void save(User u, long sampleId, Map<Long, String> raw, String reasonRaw) {
         requireEnter(u);
+        String why = AuditService.reason(reasonRaw, false);
         Tx.call(c -> {
             Sample s = load(c, sampleId);
             requireTesting(s);
-            List<TestResult> out = new ArrayList<>();
+            List<Change> changes = new ArrayList<>();
+            int entered = 0;
             for (SpecLimit sp : requireSpecs(c, s)) {
                 String text = raw.get(sp.getTestDefId());
                 if (text == null || text.isBlank()) continue;
+                entered++;
                 TestDefinition t = testDao.findById(c, sp.getTestDefId())
                     .orElseThrow(() -> new AppException.NotFound("Test not found"));
                 BigDecimal v = parse(text.trim(), t.getName());
+                TestResult before = resultDao.find(c, sampleId, t.getId()).orElse(null);
+                if (before != null && before.getResultValue().compareTo(v) == 0) continue;
                 TestResult r = new TestResult();
                 r.setSampleId(sampleId); r.setTestDefId(t.getId()); r.setResultValue(v);
                 r.setOutcome(SpecEvaluator.evaluate(v, sp.getMinValue(), sp.getMaxValue()));
                 r.setEnteredBy(u.getId());
-                out.add(r);
+                changes.add(new Change(t, before, r));
             }
-            if (out.isEmpty()) throw new AppException.Validation("Enter at least one result");
-            for (TestResult r : out) resultDao.upsert(c, r);
+            if (entered == 0) throw new AppException.Validation("Enter at least one result");
+            if (changes.isEmpty()) throw new AppException.Validation("No changes to save");
+            if (why == null && changes.stream().anyMatch(ch -> ch.before() != null))
+                throw new AppException.Validation("A reason for change is required when editing a saved result");
+            for (Change ch : changes) {
+                resultDao.upsert(c, ch.after());
+                audit.log(c, u, "RESULT", sampleId, ch.test().getName(),
+                    ch.before() == null ? null : ch.before().getResultValue(), ch.after().getResultValue(),
+                    ch.before() == null ? null : why);
+            }
             return null;
         });
     }

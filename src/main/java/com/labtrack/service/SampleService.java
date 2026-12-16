@@ -19,6 +19,7 @@ public class SampleService {
     private final StatusHistoryDAO historyDao;
     private final TestResultDAO resultDao;
     private final SpecLimitDAO specDao;
+    private final AuditService audit = new AuditService();
 
     public SampleService() { this(new SampleDAO(), new StatusHistoryDAO(), new TestResultDAO(), new SpecLimitDAO()); }
     public SampleService(SampleDAO s, StatusHistoryDAO h, TestResultDAO r, SpecLimitDAO sp) {
@@ -69,21 +70,28 @@ public class SampleService {
                     continue;
                 }
                 historyDao.insert(c, s.getId(), null, SampleStatus.RECEIVED, u.getId(), "Sample registered");
+                audit.log(c, u, "SAMPLE", s.getId(), "created", null, s.getSampleCode(), null);
                 return s;
             }
             throw new IllegalStateException("Could not allocate a sample code");
         });
     }
 
-    public void update(User u, long id, String material, String batch, String receivedRaw) {
+    public void update(User u, long id, String material, String batch, String receivedRaw, String reasonRaw) {
         if (!canRegister(u)) throw new AppException.Forbidden("Only analysts can edit samples");
         String m = req(material, "Material", 100);
         String b = req(batch, "Batch number", 50);
         LocalDateTime at = parseDate(receivedRaw);
+        String why = AuditService.reason(reasonRaw, true);
         Tx.call(c -> {
             Sample s = sampleDao.findById(c, id).orElseThrow(() -> new AppException.NotFound("Sample not found"));
             if (s.getStatus() != SampleStatus.RECEIVED)
                 throw new AppException.Validation("Only samples in RECEIVED status can be edited");
+            if (s.getMaterial().equals(m) && s.getBatchNo().equals(b) && s.getReceivedAt().equals(at))
+                throw new AppException.Validation("No changes to save");
+            audit.log(c, u, "SAMPLE", id, "material", s.getMaterial(), m, why);
+            audit.log(c, u, "SAMPLE", id, "batch_no", s.getBatchNo(), b, why);
+            audit.log(c, u, "SAMPLE", id, "received_at", s.getReceivedAt(), at, why);
             s.setMaterial(m); s.setBatchNo(b); s.setReceivedAt(at);
             sampleDao.updateDetails(c, s);
             return null;
@@ -91,6 +99,11 @@ public class SampleService {
     }
 
     public void transition(User user, long id, SampleStatus to, String reason) {
+        transition(user, id, to, reason, null);
+    }
+
+    /** reauthAt: when the user last re-entered their password (needed for approval, valid 2 minutes). */
+    public void transition(User user, long id, SampleStatus to, String reason, Instant reauthAt) {
         Tx.call(c -> {
             Sample s = sampleDao.findById(c, id).orElseThrow(() -> new AppException.NotFound("Sample not found"));
             SampleStatus from = s.getStatus();
@@ -98,13 +111,14 @@ public class SampleService {
                 .orElseThrow(() -> new AppException.Validation("Cannot move from " + from + " to " + to));
             if (!t.getRoles().contains(user.getRole()))
                 throw new AppException.Forbidden("Your role cannot perform: " + t.getLabel());
-            String why = reason == null || reason.isBlank() ? null : reason.trim();
-            if (t.isNeedsReason() && why == null) throw new AppException.Validation("A reason is required");
-            if (why != null && why.length() > 255) throw new AppException.Validation("Reason must be at most 255 characters");
+            if (to == SampleStatus.APPROVED && !Reauth.isValid(reauthAt, Instant.now()))
+                throw new AppException.Validation("Please re-enter your password to approve (valid for 2 minutes)");
+            String why = AuditService.reason(reason, t.isNeedsReason());
             if (to == SampleStatus.REVIEWED) ensureResultsComplete(c, s);
             if (!sampleDao.updateStatusIf(c, id, from, to))
                 throw new AppException.Validation("Sample was changed by someone else. Refresh and retry.");
             historyDao.insert(c, id, from, to, user.getId(), why);
+            audit.log(c, user, "SAMPLE", id, "status", from, to, why);
             return null;
         });
     }
@@ -135,4 +149,3 @@ public class SampleService {
         }
     }
 }
-

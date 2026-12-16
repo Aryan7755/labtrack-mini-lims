@@ -25,4 +25,18 @@ public class AuditDAO {
     public List<AuditEntry> findRecent(Connection c, int limit) throws SQLException {
         return Jdbc.query(c, "SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", AuditDAO::map, limit);
     }
+
+    public List<AuditEntry> search(Connection c, String sampleCode, Long userId, int limit) throws SQLException {
+        String like = sampleCode == null ? null : "%" + sampleCode + "%";
+        return Jdbc.query(c,
+            "SELECT a.*, u.full_name, s.sample_code FROM audit_log a JOIN users u ON u.id=a.changed_by " +
+            "LEFT JOIN samples s ON s.id=a.entity_id AND a.entity_type IN ('SAMPLE','RESULT') " +
+            "WHERE (? IS NULL OR s.sample_code LIKE ?) AND (? IS NULL OR a.changed_by=?) ORDER BY a.id DESC LIMIT ?",
+            r -> {
+                AuditEntry e = map(r);
+                e.setChangedByName(r.getString("full_name"));
+                e.setSampleCode(r.getString("sample_code"));
+                return e;
+            }, like, like, userId, userId, limit);
+    }
 }

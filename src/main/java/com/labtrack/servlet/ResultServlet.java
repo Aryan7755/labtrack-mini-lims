@@ -32,7 +32,7 @@ public class ResultServlet extends HttpServlet {
                 catch (NumberFormatException ignored) { }
             }
             try {
-                svc.save(u, id, vals);
+                svc.save(u, id, vals, req.getParameter("reason"));
                 Flash.ok(req, "Results saved");
                 res.sendRedirect(req.getContextPath() + "/app/samples/view?id=" + id);
             } catch (AppException.Validation e) {
@@ -58,3 +58,4 @@ public class ResultServlet extends HttpServlet {
         catch (NumberFormatException e) { throw new AppException.NotFound("Sample not found"); }
     }
 }
+

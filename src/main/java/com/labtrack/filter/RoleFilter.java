@@ -14,6 +14,8 @@ public class RoleFilter implements Filter {
         RULES.put("/app/admin", EnumSet.of(Role.ADMIN));
         RULES.put("/app/approve", EnumSet.of(Role.APPROVER, Role.ADMIN));
         RULES.put("/app/review", EnumSet.of(Role.REVIEWER, Role.ADMIN));
+        RULES.put("/app/audit", EnumSet.of(Role.REVIEWER, Role.APPROVER, Role.ADMIN));
+        RULES.put("/app/reauth", EnumSet.of(Role.APPROVER, Role.ADMIN));
     }
 
     public void doFilter(ServletRequest rq, ServletResponse rs, FilterChain chain) throws IOException, ServletException {
@@ -33,3 +35,4 @@ public class RoleFilter implements Filter {
         chain.doFilter(rq, rs);
     }
 }
+

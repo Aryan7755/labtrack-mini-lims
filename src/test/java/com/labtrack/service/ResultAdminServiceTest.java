@@ -67,7 +67,7 @@ class ResultAdminServiceTest {
     @Test void overwriteUpdatesValueAndOutcome() {
         Sample s = inTesting("Paracetamol");
         results.save(ANALYST, s.getId(), Map.of(1L, "6.0"));
-        results.save(ANALYST, s.getId(), Map.of(1L, "9.0"));
+        results.save(ANALYST, s.getId(), Map.of(1L, "9.0"), "Transcription error");
         assertEquals(1, samples.detail(s.getId()).getResults().size());
         assertEquals(ResultOutcome.FAIL, outcomes(s.getId()).get(1L));
     }
@@ -80,12 +80,12 @@ class ResultAdminServiceTest {
         long id = s.getId();
         results.save(ANALYST, id, Map.of(1L, "6.0", 2L, "99"));
         assertThrows(AppException.Validation.class, () -> samples.transition(REVIEWER, id, SampleStatus.REVIEWED, null));
-        results.save(ANALYST, id, ALL_PASS);
+        results.save(ANALYST, id, ALL_PASS, "Completing results");
         samples.transition(REVIEWER, id, SampleStatus.REVIEWED, null);
         assertThrows(AppException.Validation.class, () -> results.save(ANALYST, id, Map.of(1L, "6.1")));
         assertThrows(AppException.Validation.class, () -> results.form(ANALYST, id));
         samples.transition(REVIEWER, id, SampleStatus.IN_TESTING, "Recheck pH");
-        results.save(ANALYST, id, Map.of(1L, "6.1"));
+        results.save(ANALYST, id, Map.of(1L, "6.1"), "Value re-measured");
         assertEquals(0, outcomes(id).get(1L).compareTo(ResultOutcome.PASS));
     }
     @Test void onlyAnalystOrAdminEnterResults() {
@@ -120,3 +120,4 @@ class ResultAdminServiceTest {
         assertThrows(AppException.Forbidden.class, () -> admin.saveSpec(ANALYST, 1, "X", "1", "2"));
     }
 }
+

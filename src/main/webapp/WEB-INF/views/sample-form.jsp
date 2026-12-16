@@ -13,8 +13,10 @@
   <div class="mb-3"><label class="form-label">Received at</label>
     <input name="receivedAt" type="datetime-local" class="form-control" required value="${not empty param.receivedAt ? param.receivedAt : (editing ? sample.receivedAt : defaultReceivedAt)}"></div>
   <div>
+    <c:if test="${editing}"><div class="mb-3"><label class="form-label">Reason for change</label><input name="reason" class="form-control" maxlength="255" required value="<c:out value='${param.reason}'/>"></div></c:if>
     <button class="btn btn-primary">${editing ? 'Save changes' : 'Register'}</button>
     <a class="btn btn-link" href="${ctx}/app/samples">Cancel</a>
   </div>
 </form>
 <%@ include file="/WEB-INF/jspf/footer.jspf" %>
+

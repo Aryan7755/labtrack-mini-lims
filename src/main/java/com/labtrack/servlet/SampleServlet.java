@@ -8,6 +8,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 
@@ -55,6 +56,7 @@ public class SampleServlet extends HttpServlet {
         req.setAttribute("d", d);
         req.setAttribute("transitions", SampleStateMachine.availableFor(s.getStatus(), u.getRole()));
         req.setAttribute("canEdit", SampleService.canRegister(u) && s.getStatus() == SampleStatus.RECEIVED);
+        req.setAttribute("reauthActive", reauthAt(req, s.getId()) != null);
         req.setAttribute("canResults", ResultService.canEnter(u) && s.getStatus() == SampleStatus.IN_TESTING);
         HttpSession hs = req.getSession();
         for (String k : new String[]{"flashOk", "flashError"}) {
@@ -93,7 +95,7 @@ public class SampleServlet extends HttpServlet {
         }
         if (!post) { form(req, res, d.getSample(), null); return; }
         try {
-            svc.update(u, id, req.getParameter("material"), req.getParameter("batchNo"), req.getParameter("receivedAt"));
+            svc.update(u, id, req.getParameter("material"), req.getParameter("batchNo"), req.getParameter("receivedAt"), req.getParameter("reason"));
             req.getSession().setAttribute("flashOk", "Sample updated");
             redirectView(req, res, id);
         } catch (AppException.Validation e) {
@@ -106,12 +108,23 @@ public class SampleServlet extends HttpServlet {
         SampleStatus to = parseStatus(req.getParameter("to"));
         if (to == null) { res.sendError(400, "Invalid status"); return; }
         try {
-            svc.transition(u, id, to, req.getParameter("reason"));
+            Instant ra = reauthAt(req, id);
+            req.getSession().removeAttribute("reauthAt");
+            req.getSession().removeAttribute("reauthId");
+            svc.transition(u, id, to, req.getParameter("reason"), ra);
             req.getSession().setAttribute("flashOk", "Status changed to " + to);
         } catch (AppException.Validation e) {
             req.getSession().setAttribute("flashError", e.getMessage());
         }
         redirectView(req, res, id);
+    }
+
+    static Instant reauthAt(HttpServletRequest req, long sampleId) {
+        HttpSession hs = req.getSession();
+        Object at = hs.getAttribute("reauthAt"), rid = hs.getAttribute("reauthId");
+        if (!(at instanceof Long) || !(rid instanceof Long) || (Long) rid != sampleId) return null;
+        Instant t = Instant.ofEpochMilli((Long) at);
+        return Reauth.isValid(t, Instant.now()) ? t : null;
     }
 
     private static void requireRegistrar(User u) {
@@ -129,4 +142,5 @@ public class SampleServlet extends HttpServlet {
         res.sendRedirect(req.getContextPath() + "/app/samples/view?id=" + id);
     }
 }
+
 

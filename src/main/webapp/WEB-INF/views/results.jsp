@@ -24,6 +24,8 @@
     </c:forEach>
     </tbody>
   </table></div>
+  <div class="mt-3 mb-3" style="max-width:600px"><label class="form-label">Reason for change <span class="text-muted small">(required when changing a saved result)</span></label>
+    <input name="reason" class="form-control" maxlength="255" value="<c:out value='${param.reason}'/>"></div>
   <div class="mt-3">
     <button class="btn btn-primary">Save results</button>
     <a class="btn btn-link" href="${ctx}/app/samples/view?id=${s.id}">Cancel</a>
@@ -31,3 +33,4 @@
   <div class="form-text mt-2">Leave a field empty to skip it for now. Up to 4 decimal places. Values are compared to the limits automatically.</div>
 </form>
 <%@ include file="/WEB-INF/jspf/footer.jspf" %>
+

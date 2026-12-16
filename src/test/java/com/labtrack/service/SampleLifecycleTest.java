@@ -56,7 +56,7 @@ class SampleLifecycleTest {
         assertThrows(AppException.Validation.class, () -> svc.transition(REVIEWER, s.getId(), SampleStatus.REVIEWED, null));
         addResults(s.getId());
         svc.transition(REVIEWER, s.getId(), SampleStatus.REVIEWED, null);
-        svc.transition(APPROVER, s.getId(), SampleStatus.APPROVED, null);
+        svc.transition(APPROVER, s.getId(), SampleStatus.APPROVED, null, java.time.Instant.now());
         SampleService.Detail d = svc.detail(s.getId());
         assertEquals(SampleStatus.APPROVED, d.getSample().getStatus());
         assertEquals(4, d.getHistory().size());
@@ -78,10 +78,10 @@ class SampleLifecycleTest {
     }
     @Test void editAllowedOnlyWhileReceived() {
         Sample s = newSample();
-        svc.update(ANALYST, s.getId(), "Ibuprofen", "B9", ts());
+        svc.update(ANALYST, s.getId(), "Ibuprofen", "B9", ts(), "Typo fix");
         assertEquals("Ibuprofen", svc.detail(s.getId()).getSample().getMaterial());
         svc.transition(ANALYST, s.getId(), SampleStatus.IN_TESTING, null);
-        assertThrows(AppException.Validation.class, () -> svc.update(ANALYST, s.getId(), "X", "Y", ts()));
+        assertThrows(AppException.Validation.class, () -> svc.update(ANALYST, s.getId(), "X", "Y", ts(), "Why"));
     }
     @Test void onlyAnalystOrAdminRegister() {
         assertThrows(AppException.Forbidden.class, () -> svc.create(REVIEWER, "X", "B", ts()));
@@ -101,3 +101,4 @@ class SampleLifecycleTest {
         assertTrue(p.getPages() >= 2);
     }
 }
+

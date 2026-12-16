@@ -8,6 +8,7 @@
   <h3 class="m-0"><c:out value="${s.sampleCode}"/> <t:badge status="${s.status}"/></h3>
   <div>
     <a class="btn btn-outline-secondary btn-sm" href="${ctx}/app/samples">Back to list</a>
+    <c:if test="${sessionScope.user.role ne 'ANALYST'}"><a class="btn btn-outline-secondary btn-sm" href="${ctx}/app/audit?sample=<c:out value='${s.sampleCode}'/>">Audit trail</a></c:if>
     <c:if test="${canEdit}"><a class="btn btn-outline-primary btn-sm" href="${ctx}/app/samples/edit?id=${s.id}">Edit</a></c:if> <c:if test="${canResults}"><a class="btn btn-success btn-sm" href="${ctx}/app/results?id=${s.id}">Enter results</a></c:if>
   </div>
 </div>
@@ -30,7 +31,10 @@
           <input type="hidden" name="id" value="${s.id}">
           <input type="hidden" name="to" value="${tr.to}">
           <c:if test="${tr.needsReason}"><input name="reason" class="form-control" maxlength="255" placeholder="Reason (required)" required></c:if>
-          <button class="btn ${tr.needsReason ? 'btn-outline-danger' : 'btn-primary'} text-nowrap">${tr.label}</button>
+          <c:choose>
+            <c:when test="${tr.to eq 'APPROVED' and not reauthActive}"><a class="btn btn-primary text-nowrap" href="${ctx}/app/reauth?id=${s.id}">Approve (confirm password)</a></c:when>
+            <c:otherwise><button class="btn ${tr.needsReason ? 'btn-outline-danger' : 'btn-primary'} text-nowrap">${tr.label}</button></c:otherwise>
+          </c:choose>
         </form>
       </c:forEach>
     </div></div>
@@ -65,4 +69,5 @@
   </ul>
 </div></div>
 <%@ include file="/WEB-INF/jspf/footer.jspf" %>
+
 
