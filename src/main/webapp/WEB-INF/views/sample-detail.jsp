@@ -8,7 +8,7 @@
   <h3 class="m-0"><c:out value="${s.sampleCode}"/> <t:badge status="${s.status}"/></h3>
   <div>
     <a class="btn btn-outline-secondary btn-sm" href="${ctx}/app/samples">Back to list</a>
-    <c:if test="${canEdit}"><a class="btn btn-outline-primary btn-sm" href="${ctx}/app/samples/edit?id=${s.id}">Edit</a></c:if>
+    <c:if test="${canEdit}"><a class="btn btn-outline-primary btn-sm" href="${ctx}/app/samples/edit?id=${s.id}">Edit</a></c:if> <c:if test="${canResults}"><a class="btn btn-success btn-sm" href="${ctx}/app/results?id=${s.id}">Enter results</a></c:if>
   </div>
 </div>
 <div class="row g-3">
@@ -36,15 +36,15 @@
     </div></div>
     </c:if>
     <div class="card shadow-sm"><div class="card-body">
-      <h6 class="text-muted">Test results</h6>
+      <h6 class="text-muted">Test results</h6><p class="small text-muted mb-2">${fn:length(d.results)} of ${d.required} required tests entered<c:if test="${d.oos > 0}"> - <span class="text-danger fw-bold">${d.oos} out of specification</span></c:if></p>
       <c:choose>
         <c:when test="${empty d.results}"><p class="text-muted mb-0">No results entered yet.</p></c:when>
         <c:otherwise>
           <table class="table table-sm mb-0"><thead><tr><th>Test</th><th>Result</th><th>Outcome</th></tr></thead><tbody>
           <c:forEach var="r" items="${d.results}">
-            <tr><td><c:out value="${r.testName}"/></td>
+            <tr class="${r.outcome eq 'FAIL' ? 'table-danger' : ''}"><td><c:out value="${r.testName}"/></td>
             <td>${r.resultValue} <c:out value="${r.unit}"/></td>
-            <td><span class="badge bg-${r.outcome eq 'FAIL' ? 'danger' : (r.outcome eq 'PASS' ? 'success' : 'secondary')}">${r.outcome}</span></td></tr>
+            <td><span class="badge bg-${r.outcome eq 'FAIL' ? 'danger' : (r.outcome eq 'PASS' ? 'success' : 'secondary')}">${r.outcome eq 'FAIL' ? 'OOS' : r.outcome}</span></td></tr>
           </c:forEach>
           </tbody></table>
         </c:otherwise>
@@ -65,3 +65,4 @@
   </ul>
 </div></div>
 <%@ include file="/WEB-INF/jspf/footer.jspf" %>
+

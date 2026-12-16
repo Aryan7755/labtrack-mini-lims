@@ -25,11 +25,12 @@
   <dependency><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId><version>1.18.40</version><scope>provided</scope></dependency></dependencies>
   <build>
     <finalName>labtrack</finalName>
-    <plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><configuration><annotationProcessorPaths><path><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId><version>1.18.40</version></path></annotationProcessorPaths></configuration></plugin>
+    <plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><configuration><reuseForks>false</reuseForks></configuration></plugin><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><configuration><annotationProcessorPaths><path><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId><version>1.18.40</version></path></annotationProcessorPaths></configuration></plugin>
       <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-war-plugin</artifactId><version>3.4.0</version></plugin>
     </plugins>
   </build>
 </project>
+
 
 
 

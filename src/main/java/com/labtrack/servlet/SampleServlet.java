@@ -55,6 +55,7 @@ public class SampleServlet extends HttpServlet {
         req.setAttribute("d", d);
         req.setAttribute("transitions", SampleStateMachine.availableFor(s.getStatus(), u.getRole()));
         req.setAttribute("canEdit", SampleService.canRegister(u) && s.getStatus() == SampleStatus.RECEIVED);
+        req.setAttribute("canResults", ResultService.canEnter(u) && s.getStatus() == SampleStatus.IN_TESTING);
         HttpSession hs = req.getSession();
         for (String k : new String[]{"flashOk", "flashError"}) {
             Object v = hs.getAttribute(k);
@@ -128,3 +129,4 @@ public class SampleServlet extends HttpServlet {
         res.sendRedirect(req.getContextPath() + "/app/samples/view?id=" + id);
     }
 }
+

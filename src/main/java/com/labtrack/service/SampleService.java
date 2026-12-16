@@ -13,7 +13,7 @@ public class SampleService {
     static final int PAGE_SIZE = 10;
 
     @Value public static class Page { List<Sample> items; long total; int page; int pages; }
-    @Value public static class Detail { Sample sample; List<StatusChange> history; List<TestResult> results; }
+    @Value public static class Detail { Sample sample; List<StatusChange> history; List<TestResult> results; int required; long oos; }
 
     private final SampleDAO sampleDao;
     private final StatusHistoryDAO historyDao;
@@ -40,7 +40,9 @@ public class SampleService {
     public Detail detail(long id) {
         return Tx.call(c -> {
             Sample s = sampleDao.findById(c, id).orElseThrow(() -> new AppException.NotFound("Sample not found"));
-            return new Detail(s, historyDao.findBySample(c, id), resultDao.findBySample(c, id));
+            List<TestResult> rs = resultDao.findBySample(c, id);
+            long oos = rs.stream().filter(r -> r.getOutcome() == ResultOutcome.FAIL).count();
+            return new Detail(s, historyDao.findBySample(c, id), rs, specDao.findByMaterial(c, s.getMaterial()).size(), oos);
         });
     }
 
@@ -133,3 +135,4 @@ public class SampleService {
         }
     }
 }
+
