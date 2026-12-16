@@ -51,4 +51,8 @@ public class SampleDAO {
     public void updateStatus(Connection c, long id, SampleStatus st) throws SQLException {
         Jdbc.update(c, "UPDATE samples SET status=? WHERE id=?", st.name(), id);
     }
+
+    public boolean updateStatusIf(Connection c, long id, SampleStatus from, SampleStatus to) throws SQLException {
+        return Jdbc.update(c, "UPDATE samples SET status=? WHERE id=? AND status=?", to.name(), id, from.name()) == 1;
+    }
 }

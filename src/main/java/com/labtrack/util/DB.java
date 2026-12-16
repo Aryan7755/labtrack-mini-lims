@@ -13,7 +13,8 @@ public final class DB {
         cfg.setMaximumPoolSize(10);
         DS = new HikariDataSource(cfg);
     }
-    private static String env(String k, String d) { String v = System.getenv(k); return v == null ? d : v; }
+    private static String env(String k, String d) { String v = System.getProperty(k, System.getenv(k)); return v == null ? d : v; }
     public static Connection get() throws SQLException { return DS.getConnection(); }
     private DB() {}
 }
+
