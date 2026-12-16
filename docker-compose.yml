@@ -13,8 +13,13 @@ services:
     depends_on: [db]
   app:
     image: tomcat:10.1-jdk17
+    environment:
+      DB_URL: jdbc:mysql://db:3306/labtrack?allowPublicKeyRetrieval=true
+      DB_USER: root
+      DB_PASS: root
     ports: ["8080:8080"]
     volumes: ["./target/labtrack.war:/usr/local/tomcat/webapps/ROOT.war"]
     depends_on: [db]
 volumes:
   dbdata:
+
